@@ -1,22 +1,49 @@
 # tumble
 
+**[writeup](https://sheheryar.xyz/tumble/)** · [build journal](JOURNAL.md) · [gerbers + boms](hardware/release/fab/) · [tinydie mk i](https://github.com/hexa3/tinydie) · [all my projects](https://sheheryar.xyz/projects)
+
+<img src="hardware/release/renders/face-iso.png" width="800" alt="3D render of the tumble face board: an 11x11 grid of tiny LEDs on a 50x50 mm green board">
+
+*the face board. 121 leds, 11x11, 2.4 mm apart*
+
 its a dice but the pips act like real little discs. tilt it and they roll around, shake it and they bounce off the walls. when u stop shaking it picks a random number, the pips jump into that face and a motor goes thud.
 
 it does d4, d6, d8, d10, d12, d20 and d100. double tap the face to switch.
 
-tumble is the sequel to tinydie mk i (an attiny412 with 7 leds on a coin cell). when it turns on the pips start in the mk i's "7" pattern, and theres a gold outline of the old chip on the back cuz i love that little guy.
+tumble is the sequel to [tinydie mk i](https://github.com/hexa3/tinydie) (an attiny412 with 7 leds on a coin cell). when it turns on the pips start in the mk i's "7" pattern, and theres a gold outline of the old chip on the back cuz i love that little guy.
 
 ## whats inside
 
 its 3 boards stacked up, 50x50mm each:
 
-- **face**: 121 tiny leds in an 11x11 grid, run by an is31fl3733b
-- **core**: the brain. an 8 pin stm32g041j6, a lis3dh accelerometer, a drv2605l with a buzzy motor, and an avalanche noise thing for randomness
-- **base**: usb-c, battery charging, an mcp2221a for usb serial, a max17048 battery gauge and the battery
+- **face**: 121 tiny leds in an 11x11 grid, run by an [is31fl3733b](https://www.lumissil.com/assets/pdf/core/IS31FL3733B_DS.pdf)
+- **core**: the brain. an 8 pin [stm32g041j6](https://www.st.com/en/microcontrollers-microprocessors/stm32g041j6.html), a [lis3dh](https://www.st.com/en/mems-and-sensors/lis3dh.html) accelerometer, a [drv2605l](https://www.ti.com/product/DRV2605L) with a buzzy motor, and an [avalanche noise](https://en.wikipedia.org/wiki/Avalanche_breakdown) thing for randomness
+- **base**: usb-c, battery charging, an [mcp2221a](https://www.microchip.com/en-us/product/mcp2221a) for usb serial, a [max17048](https://www.analog.com/en/products/max17048.html) battery gauge and the battery
+
+ten spring pins sit in the exact same spots on every board, so they connect when u stack them.
+
+| face (1/3) | core (2/3) | base (3/3) |
+|---|---|---|
+| <img src="pics/after-face-bottom.png" width="260" alt="Face board back: the LED driver and the woven column lines, with a row of tumbling dice drawn on the silkscreen"> | <img src="pics/after-core-top.png" width="260" alt="Core board top: the microcontroller, accelerometer, haptic driver with the LRA motor outline, and the ENTROPY section"> | <img src="pics/after-base-bottom.png" width="260" alt="Base board back: TINYDIE TUMBLE, six gold programming pads laid out like the 6 face, the hexa3 logo and the ATtiny412 outline from mk i"> |
+| back of the face: the led driver and the woven grid. rows on the front, columns on the back | the core: everything on top facing the leds, so the bottom stays flat for the battery | the caseback. 6 gold pads laid out like the "6" face for programming, plus the mk i outline |
+
+## the little details
+
+<img src="pics/closeup-face-tumbling-dice.png" width="600" alt="Silkscreen closeup: six little dice tumbling from 1 to 6">
+
+*tumbling dice on the back of the face*
+
+<img src="pics/closeup-core-blake2s-hexa3.png" width="600" alt="Silkscreen closeup: a squiggly line labelled blake2s(hexa3)">
+
+*on the core, a squiggle labelled blake2s("hexa3")*
+
+<img src="pics/closeup-base-signature.png" width="600" alt="Silkscreen closeup: CREATED BY SHEHERYAR and the hexa3 logo next to the SWCLK and GND pads">
+
+*and my signature on the base*
 
 ## is it actually fair
 
-ya and u can check it urself. the noise goes through health tests (sp 800-90b) so it cant be stuck, then gets mixed into a blake2s pool that feeds chacha20, and the rolls come out of that. if the noise thing dies it switches to the chips own random generator and a little dot shows up in the corner.
+ya and u can check it urself. the noise goes through health tests ([sp 800-90b](https://csrc.nist.gov/pubs/sp/800/90/b/final)) so it cant be stuck, then gets mixed into a [blake2s](https://www.blake2.net/) pool that feeds [chacha20](https://en.wikipedia.org/wiki/Salsa20#ChaCha_variant), and the rolls come out of that. if the noise thing dies it switches to the chips own random generator and a little dot shows up in the corner.
 
 plug it into usb and open serial at 115200:
 
@@ -28,10 +55,28 @@ health      shows if the noise is ok
 
 ## building it
 
-**firmware** (`firmware/`): its platformio. the so-8 chip isnt in platformio so theres my own board file in `boards/tumble_g041j6.json`. heads up: the debug pins turn into other stuff after boot, so u only have 2 seconds after reset to plug in a programmer.
+**firmware** ([`firmware/`](firmware/)): its [platformio](https://platformio.org/). the so-8 chip isnt in platformio so theres my own board file in [`boards/tumble_g041j6.json`](firmware/boards/tumble_g041j6.json). heads up: the debug pins turn into other stuff after boot, so u only have 2 seconds after reset to plug in a programmer.
 
-**boards** (`hardware/`): run `build.sh`. it makes all 3 boards, runs drc (stops if anything fails), and spits out gerbers, boms, jlc files and pictures into `hardware/release/`. u need kicad 10 and the system python.
+**boards** ([`hardware/`](hardware/)): run [`build.sh`](hardware/build.sh). it makes all 3 boards, runs drc (stops if anything fails), and spits out gerbers, boms, jlc files and pictures into `hardware/release/`. u need [kicad 10](https://www.kicad.org/) and the system python. theres no hand drawn schematic or layout, every board is generated by the python in [`hardware/gen/`](hardware/gen/), including my own a* router.
+
+| core | base |
+|---|---|
+| <img src="hardware/release/renders/core-iso.png" width="390" alt="3D render of the core board"> | <img src="hardware/release/renders/base-iso.png" width="390" alt="3D render of the base board with the Li-Po outline"> |
+
+*renders straight out of the build script*
 
 ## what i still need to do
 
 build it :)
+
+## Acknowledgments
+
+tinydie mk i, the little attiny412 guy that started this. theres a gold outline of him on the back of every tumble.
+
+## Contact
+
+if u have any questions [email me](mailto:hello@sheheryar.xyz) :)
+
+---
+
+[home](https://sheheryar.xyz) · [all projects](https://sheheryar.xyz/projects) · [repository](https://github.com/hexa3/tumble)
